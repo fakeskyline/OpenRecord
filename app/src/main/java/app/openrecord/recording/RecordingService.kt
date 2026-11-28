@@ -128,8 +128,9 @@ class RecordingService : Service() {
                     check(candidates.isNotEmpty()) { "На устройстве не найден совместимый видеокодировщик" }
                     Log.i(TAG, "Encoder candidates: " + candidates.joinToString { it.label })
 
-                    createdOutput = Outputs.create(this, prefs, video = true)
-                    output = createdOutput
+                    val recordingOutput = Outputs.create(this, prefs, video = true)
+                    createdOutput = recordingOutput
+                    output = recordingOutput
                     val config = Engine.Cfg(
                         true,
                         useSystemAudio,
@@ -142,7 +143,7 @@ class RecordingService : Service() {
                         prefs.sysGain,
                         prefs.micGain
                     )
-                    val newEngine = Engine(config, p) { message ->
+                    val newEngine = Engine(config, p, recordingOutput) { message ->
                         main.post { stopRecording(delete = true, failure = message) }
                     }
                     engine = newEngine
