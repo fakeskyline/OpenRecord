@@ -24,7 +24,7 @@ class RecordingService : Service() {
     private var descriptor: android.os.ParcelFileDescriptor? = null
     private var paused = false
     private val callback = object : MediaProjection.Callback() {
-        override fun onStop() { finish(false); stopSelf() }
+        override fun onStop() { runCatching { recorder?.stop() }; finish(false); stopSelf() }
     }
     override fun onBind(intent: Intent?): IBinder? = null
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -71,7 +71,7 @@ class RecordingService : Service() {
                 if (audio) { setAudioEncoder(MediaRecorder.AudioEncoder.AAC); setAudioChannels(i.getIntExtra("channels", 2).coerceIn(1,2)); setAudioEncodingBitRate(128000); setAudioSamplingRate(44100) }
                 setVideoEncoder(MediaRecorder.VideoEncoder.H264)
                 setVideoSize((w / 2 * 2).coerceAtLeast(2), (h / 2 * 2).coerceAtLeast(2))
-                setVideoFrameRate(i.getIntExtra("fps", 30).coerceIn(24,60))
+                setVideoFrameRate((i.getIntExtra("fps", 30).takeIf { it > 0 } ?: 30).coerceIn(24,60))
                 setVideoEncodingBitRate(i.getIntExtra("bitrate", 8000000).coerceIn(250000,40000000))
                 setOutputFile(descriptor!!.fileDescriptor)
                 prepare()
