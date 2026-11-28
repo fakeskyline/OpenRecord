@@ -30,8 +30,8 @@ class RecordingService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             START -> startCapture(intent)
-            PAUSE -> if (Build.VERSION.SDK_INT >= 24 && !paused) runCatching { recorder?.pause(); paused = true }
-            RESUME -> if (Build.VERSION.SDK_INT >= 24 && paused) runCatching { recorder?.resume(); paused = false }
+            PAUSE -> if (Build.VERSION.SDK_INT >= 24 && !paused) runCatching { recorder?.pause(); paused = true; sendBroadcast(Intent(STATUS).setPackage(packageName).putExtra("state", "PAUSED")) }
+            RESUME -> if (Build.VERSION.SDK_INT >= 24 && paused) runCatching { recorder?.resume(); paused = false; sendBroadcast(Intent(STATUS).setPackage(packageName).putExtra("state", "RECORDING")) }
             STOP -> { runCatching { recorder?.stop() }; finish(false); stopSelf() }
         }
         return START_NOT_STICKY
