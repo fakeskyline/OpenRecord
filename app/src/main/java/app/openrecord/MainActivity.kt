@@ -91,8 +91,9 @@ class MainActivity : ComponentActivity() {
                         Card(Modifier.fillMaxWidth()) { Column(Modifier.fillMaxWidth().padding(24.dp),horizontalAlignment=Alignment.CenterHorizontally) {
                             Text(if(state=="RECORDING") "Идёт запись" else "Готово к записи",style=MaterialTheme.typography.titleLarge)
                             Spacer(Modifier.height(18.dp))
-                            if(state=="RECORDING") {
-                                Button(onClick={ctx.startService(Intent(ctx,RecordingService::class.java).setAction(RecordingService.PAUSE))}) { Icon(Icons.Default.Pause,null); Text(" Пауза") }
+                            if(state=="RECORDING" || state=="PAUSED") {
+                                if(state=="RECORDING") Button(onClick={ctx.startService(Intent(ctx,RecordingService::class.java).setAction(RecordingService.PAUSE))}) { Icon(Icons.Default.Pause,null); Text(" Пауза") }
+                                else Button(onClick={ctx.startService(Intent(ctx,RecordingService::class.java).setAction(RecordingService.RESUME))}) { Icon(Icons.Default.PlayArrow,null); Text(" Продолжить") }
                                 OutlinedButton(onClick={ctx.startService(Intent(ctx,RecordingService::class.java).setAction(RecordingService.STOP))}) { Text("Остановить") }
                             } else Button(onClick=onStart) { Icon(Icons.Default.FiberManualRecord,null); Text(" Начать запись") }
                         } }
