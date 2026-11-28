@@ -1,16 +1,34 @@
 # OpenRecord
 
-Native Android screen recorder. The UI uses a restrained grayscale layout and the user-provided Artegra Soft Bold font.
+OpenRecord is an offline Android screen recorder.
 
-## Audio sources
-- No audio
-- Microphone
-- Phone playback audio (Android 10+; only apps that allow playback capture)
+## Recording architecture
+
+The capture and encoding core is based on the MIT-licensed [LiteRec](https://github.com/geethut-stack/LiteRec) implementation, adapted for OpenRecord:
+
+- `recording/Engine.kt` — screen, internal-audio and microphone capture pipelines; codec setup; timestamp handling; pause/resume.
+- `recording/SafeMuxer.kt` — synchronized MP4 muxer, track readiness, pending samples and monotonic timestamps.
+- `recording/Caps.kt` — device codec capability discovery and resolution/FPS fallback candidates.
+- `recording/RecordingService.kt` — foreground service and recording-session lifecycle.
+- `recording/Output.kt` / `recording/Folders.kt` — MediaStore output and storage locations.
+- `recording/Prefs.kt` — recorder-specific persisted configuration.
+
+The former monolithic `ProjectionRecorder.java` implementation has been removed.
+
+## Requirements
+
+- Android 10 (API 29) or newer.
+- JDK 17 and Gradle 8.9.
+- No network permission is required by the recorder.
 
 ## Build
-JDK 17 and Android SDK Platform 35:
+
 ```bash
-gradle assembleDebug assembleRelease
+gradle --no-daemon assembleDebug assembleRelease
 ```
 
-CI release APK is signed with the debug key for sideload testing. Use a private release keystore for distribution.
+Build artifacts are published by GitHub Actions.
+
+## Third-party notices
+
+The recording engine, codec-capability selection and output pipeline were adapted from LiteRec by geethut-stack under the MIT License. The full license text is in `THIRD_PARTY_NOTICES/LiteRec-MIT.txt`.

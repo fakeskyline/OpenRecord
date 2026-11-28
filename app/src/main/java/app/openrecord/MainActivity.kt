@@ -62,7 +62,6 @@ class MainActivity : ComponentActivity() {
                     putExtra("fps", prefs.getInt("fps", 30))
                     putExtra("bitrate", prefs.getInt("bitrate", 8000000))
                     putExtra("audioMode", mode)
-                    putExtra("channels", prefs.getInt("channels", 2))
                 }
                 try {
                     ContextCompat.startForegroundService(this, service)
@@ -105,7 +104,6 @@ private fun OpenRecordUi(onStart: () -> Unit) {
     var fps by remember { mutableIntStateOf(prefs.getInt("fps", 30)) }
     var bitrate by remember { mutableIntStateOf(prefs.getInt("bitrate", 8000000) / 1000000) }
     var audio by remember { mutableStateOf(prefs.getString("audio", "MIC") ?: "MIC") }
-    var channels by remember { mutableIntStateOf(prefs.getInt("channels", 1)) }
     var videos by remember { mutableStateOf(emptyList<Uri>()) }
 
     DisposableEffect(Unit) {
@@ -151,19 +149,19 @@ private fun OpenRecordUi(onStart: () -> Unit) {
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                 Text("ЗАПИСЬ", fontSize = 12.sp, color = TextMuted, letterSpacing = 1.5.sp)
                                 Spacer(Modifier.weight(1f))
-                                Text(when (state) { "RECORDING" -> "● REC"; "PAUSED" -> "ПАУЗА"; else -> "ГОТОВО" }, color = if (state == "RECORDING") TextMain else TextMuted, fontSize = 12.sp)
+                                Text(when (state) { "RECORDING" -> "● REC"; "PAUSED" -> "ПАУЗА"; "PREPARING" -> "ПОДГОТОВКА"; "SAVING" -> "СОХРАНЕНИЕ"; else -> "ГОТОВО" }, color = if (state == "RECORDING") TextMain else TextMuted, fontSize = 12.sp)
                             }
-                            Spacer(Modifier.height(100.dp))
+                            Spacer(Modifier.height(28.dp))
                             Box(
-                                Modifier.size(154.dp).clip(CircleShape).background(Raised).clickable(enabled = state == "IDLE" || state == "ERROR") { onStart() },
+                                Modifier.size(136.dp).clip(CircleShape).background(Raised),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Box(Modifier.size(58.dp).clip(CircleShape).background(if (state == "RECORDING") TextMain else Color(0xFFBEBEBE)))
                             }
                             Spacer(Modifier.height(30.dp))
-                            Text(when (state) { "RECORDING" -> "Идёт запись"; "PAUSED" -> "Запись на паузе"; else -> "Запись экрана" }, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                            Text(when (state) { "RECORDING" -> "Идёт запись"; "PAUSED" -> "Запись на паузе"; "PREPARING" -> "Подготовка"; "SAVING" -> "Сохранение"; else -> "Запись экрана" }, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                             Spacer(Modifier.height(8.dp))
-                            Text(when (state) { "RECORDING" -> "Экран записывается"; "PAUSED" -> "Запись остановлена на паузе"; else -> "Нажми, чтобы начать" }, color = TextMuted, fontSize = 14.sp)
+                            Text(when (state) { "RECORDING" -> "Экран записывается"; "PAUSED" -> "Запись на паузе"; "PREPARING" -> "Проверяем кодировщик и готовим файл"; "SAVING" -> "Закрываем MP4-файл"; else -> "Выбери источник звука и нажми запись" }, color = TextMuted, fontSize = 14.sp)
                             Spacer(Modifier.height(34.dp))
                             if (state == "RECORDING" || state == "PAUSED") {
                                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -172,6 +170,8 @@ private fun OpenRecordUi(onStart: () -> Unit) {
                                     }
                                     SmallButton("Завершить") { ctx.startService(Intent(ctx, RecordingService::class.java).setAction(RecordingService.STOP)) }
                                 }
+                            } else if (state == "PREPARING" || state == "SAVING") {
+                                Text(if (state == "PREPARING") "ПОДГОТОВКА..." else "СОХРАНЕНИЕ...", Modifier.padding(vertical = 16.dp), color = TextMuted, fontSize = 12.sp)
                             } else {
                                 SmallButton("НАЧАТЬ ЗАПИСЬ", Modifier.fillMaxWidth().height(52.dp), onStart)
                             }
@@ -181,11 +181,18 @@ private fun OpenRecordUi(onStart: () -> Unit) {
                             }
                             Spacer(Modifier.height(40.dp))
                             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(SurfaceGray).padding(16.dp)) {
-                                InfoRow("Качество", "$res · $fps FPS")
+                                InfoRow("Качество", "$res · ${if (fps == 0) "Авто" else "$fps FPS"}")
                                 DividerLine()
                                 InfoRow("Битрейт", "$bitrate Мбит/с")
                                 DividerLine()
                                 InfoRow("Звук", when (audio) { "MIC" -> "Микрофон"; "INTERNAL" -> "Звук телефона"; else -> "Без звука" })
+                                Spacer(Modifier.height(14.dp))
+                                Text("ИСТОЧНИК ЗВУКА", fontSize = 11.sp, color = TextMuted, letterSpacing = 1.2.sp)
+                                Spacer(Modifier.height(9.dp))
+                                ChoiceGroup("", audio, listOf("Без звука" to "NONE", "Микрофон" to "MIC", "Звук телефона" to "INTERNAL")) {
+                                    audio = it
+                                    prefs.edit().putString("audio", audio).apply()
+                                }
                             }
                         }
                     }
@@ -237,13 +244,6 @@ private fun OpenRecordUi(onStart: () -> Unit) {
                             }
                             if (audio == "INTERNAL" && Build.VERSION.SDK_INT < 29) {
                                 Text("Захват звука телефона доступен с Android 10.", color = TextMuted, fontSize = 11.sp, modifier = Modifier.padding(top = 8.dp))
-                            }
-                            if (audio == "INTERNAL") {
-                                Spacer(Modifier.height(20.dp))
-                                ChoiceGroup("Каналы", channels.toString(), listOf("Моно" to "1", "Стерео" to "2")) {
-                                    channels = it.toInt()
-                                    prefs.edit().putInt("channels", channels).apply()
-                                }
                             }
                             Spacer(Modifier.height(28.dp))
                         }
