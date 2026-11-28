@@ -248,7 +248,6 @@ private fun OpenRecordUi(onStart: () -> Unit) {
                             Spacer(Modifier.height(28.dp))
                         }
                     }
-                    }
                 }
                 Row(Modifier.fillMaxWidth().background(SurfaceGray).padding(vertical = 14.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
                     NavLabel("ЗАПИСЬ", tab == 0) { tab = 0 }

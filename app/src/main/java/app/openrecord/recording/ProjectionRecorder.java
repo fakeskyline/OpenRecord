@@ -34,6 +34,7 @@ public final class ProjectionRecorder {
     private final int bitrate;
     private final String audioMode;
     private final int channels;
+    private int audioChannels = 1;
 
     private MediaCodec videoCodec;
     private MediaCodec audioCodec;
@@ -129,6 +130,7 @@ public final class ProjectionRecorder {
         // Microphone capture is mono for maximum device compatibility.
         // Playback capture may use stereo when explicitly selected.
         int outputChannels = "MIC".equals(audioMode) ? 1 : channels;
+        audioChannels = outputChannels;
         int channelMask = outputChannels == 1 ? AudioFormat.CHANNEL_IN_MONO : AudioFormat.CHANNEL_IN_STEREO;
         AudioFormat audioFormat = new AudioFormat.Builder()
                 .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
@@ -215,7 +217,7 @@ public final class ProjectionRecorder {
                             buffer.clear();
                             int count = Math.min(read, buffer.remaining());
                             buffer.put(pcm, 0, count);
-                            long pts = totalBytes * 1_000_000L / (44100L * channels * 2L);
+                            long pts = totalBytes * 1_000_000L / (44100L * audioChannels * 2L);
                             audioCodec.queueInputBuffer(input, 0, count, pts, 0);
                             totalBytes += count;
                         }

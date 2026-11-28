@@ -72,10 +72,12 @@ class RecordingService : Service() {
                 intent.getIntExtra("bitrate", 8000000),
                 mode,
                 intent.getIntExtra("channels", 1),
-                error -> Handler(Looper.getMainLooper()).post {
-                    Log.e(TAG, "Recording worker failed", error)
-                    stopRecording(true)
-                    sendState("ERROR", "Ошибка кодировщика: ${error.message ?: error.javaClass.simpleName}")
+                ProjectionRecorder.FailureListener { failure ->
+                    Handler(Looper.getMainLooper()).post {
+                        Log.e(TAG, "Recording worker failed", failure)
+                        stopRecording(true)
+                        sendState("ERROR", "Ошибка кодировщика: ${failure.message ?: failure.javaClass.simpleName}")
+                    }
                 }
             )
             engine!!.start()
