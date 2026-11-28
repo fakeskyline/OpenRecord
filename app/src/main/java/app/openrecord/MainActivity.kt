@@ -173,7 +173,7 @@ private fun OpenRecordUi(onStart: () -> Unit) {
                                     SmallButton("Завершить") { ctx.startService(Intent(ctx, RecordingService::class.java).setAction(RecordingService.STOP)) }
                                 }
                             } else {
-                                SmallButton("НАЧАТЬ ЗАПИСЬ", onStart, Modifier.fillMaxWidth().height(52.dp))
+                                SmallButton("НАЧАТЬ ЗАПИСЬ", Modifier.fillMaxWidth().height(52.dp), onStart)
                             }
                             if (error != null) {
                                 Spacer(Modifier.height(18.dp))
@@ -270,7 +270,7 @@ private fun cycleInt(current: Int, values: List<Int>): Int {
 }
 
 @Composable
-private fun SmallButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun SmallButton(label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Box(modifier.heightIn(min = 46.dp).clip(RoundedCornerShape(8.dp)).background(Raised).clickable { onClick() }.padding(horizontal = 20.dp, vertical = 14.dp), contentAlignment = Alignment.Center) {
         Text(label, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = TextMain)
     }

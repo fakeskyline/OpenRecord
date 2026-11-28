@@ -55,7 +55,7 @@ class RecordingService : Service() {
             if (internal && Build.VERSION.SDK_INT < 29) error("Звук телефона поддерживается начиная с Android 10")
             if (Build.VERSION.SDK_INT >= 29) {
                 var type = ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION
-                if (mic || internal) type = type or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
+                if (mic) type = type or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
                 startForeground(NOTIFICATION_ID, notification(), type)
             } else startForeground(NOTIFICATION_ID, notification())
 
