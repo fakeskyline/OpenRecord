@@ -1,26 +1,16 @@
 # OpenRecord
 
-Native Android screen recorder built with Kotlin, Jetpack Compose and MediaProjection.
+Native Android screen recorder. The UI uses a restrained grayscale layout and the user-provided Artegra Soft Bold font.
 
-## Features
-- Screen capture to MP4 / H.264 through a foreground service.
-- Optional microphone audio (AAC), mono or stereo.
-- Resolution, frame-rate and video bitrate controls.
-- Pause, resume and stop controls.
-- Saves recordings to Movies/OpenRecord using MediaStore.
-- Recording library with playback, sharing and deletion.
-- Dark, light and system themes.
-- Google Sans Flex typography, distributed under the SIL Open Font License 1.1.
-- No ads, analytics, accounts or upload SDKs.
+## Audio sources
+- No audio
+- Microphone
+- Phone playback audio (Android 10+; only apps that allow playback capture)
 
 ## Build
-Requires JDK 17 and Android SDK Platform 35. The GitHub Actions workflow fetches Google Sans Flex and its OFL license, then builds both APK variants.
-
+JDK 17 and Android SDK Platform 35:
 ```bash
 gradle assembleDebug assembleRelease
 ```
 
-The release APK in CI is signed with the repository's debug signing key so it can be installed for testing. For Play Store distribution, configure a private release keystore; never publish a debug-signed build as a production release.
-
-## Device testing
-MediaRecorder encoder support varies by device and firmware. The app reports startup errors and writes diagnostic details to Logcat under the `OpenRecord` tag. Test resolution and FPS combinations on the target device before relying on long recordings.
+CI release APK is signed with the debug key for sideload testing. Use a private release keystore for distribution.
