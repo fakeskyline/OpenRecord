@@ -39,7 +39,7 @@ import androidx.compose.material3.LocalTextStyle
 import androidx.core.content.ContextCompat
 import app.openrecord.recording.RecordingService
 
-private val Artegra = FontFamily(Font(R.font.artegrasoft_bold, FontWeight.Bold))
+private val Artegra = FontFamily.SansSerif
 private val Bg = Color(0xFF1D1D1D)
 private val SurfaceGray = Color(0xFF292929)
 private val Raised = Color(0xFF333333)
