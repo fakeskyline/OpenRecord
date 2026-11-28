@@ -105,7 +105,7 @@ private fun OpenRecordUi(onStart: () -> Unit) {
     var fps by remember { mutableIntStateOf(prefs.getInt("fps", 30)) }
     var bitrate by remember { mutableIntStateOf(prefs.getInt("bitrate", 8000000) / 1000000) }
     var audio by remember { mutableStateOf(prefs.getString("audio", "MIC") ?: "MIC") }
-    var channels by remember { mutableIntStateOf(prefs.getInt("channels", 2)) }
+    var channels by remember { mutableIntStateOf(prefs.getInt("channels", 1)) }
     var videos by remember { mutableStateOf(emptyList<Uri>()) }
 
     DisposableEffect(Unit) {
@@ -213,41 +213,41 @@ private fun OpenRecordUi(onStart: () -> Unit) {
                     }
                     else -> {
                         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
-                            Text("НАСТРОЙКИ", Modifier.padding(top = 34.dp, bottom = 18.dp), fontSize = 12.sp, color = TextMuted, letterSpacing = 1.5.sp)
-                            SettingRow("Разрешение", res) {
-                                res = cycle(res, listOf("480p", "720p", "1080p", "1440p"))
+                            Text("НАСТРОЙКИ", Modifier.padding(top = 30.dp, bottom = 22.dp), fontSize = 12.sp, color = TextMuted, letterSpacing = 1.5.sp)
+                            ChoiceGroup("Разрешение", res, listOf("480p", "720p", "1080p", "1440p").map { it to it }) {
+                                res = it
                                 prefs.edit().putString("resolution", res).apply()
                             }
-                            DividerLine()
-                            SettingRow("Частота кадров", if (fps == 0) "Авто" else "$fps FPS") {
-                                fps = cycleInt(fps, listOf(0, 24, 30, 60))
+                            Spacer(Modifier.height(22.dp))
+                            ChoiceGroup("Частота кадров", fps.toString(), listOf("Авто" to "0", "24" to "24", "30" to "30", "60" to "60")) {
+                                fps = it.toInt()
                                 prefs.edit().putInt("fps", fps).apply()
                             }
-                            DividerLine()
-                            SettingRow("Битрейт", "$bitrate Мбит/с") {
-                                bitrate = if (bitrate >= 24) 4 else bitrate + 4
+                            Spacer(Modifier.height(22.dp))
+                            ChoiceGroup("Битрейт", bitrate.toString(), listOf("4" to "4", "8" to "8", "12" to "12", "16" to "16", "24" to "24").map { (label, value) -> "$label Мбит" to value }) {
+                                bitrate = it.toInt()
                                 prefs.edit().putInt("bitrate", bitrate * 1000000).apply()
                             }
-                            Spacer(Modifier.height(24.dp))
-                            Text("ЗВУК", fontSize = 11.sp, color = TextMuted, letterSpacing = 1.2.sp)
-                            Spacer(Modifier.height(8.dp))
-                            SettingRow("Источник", when (audio) { "MIC" -> "Микрофон"; "INTERNAL" -> "Звук телефона"; else -> "Без звука" }) {
-                                audio = cycle(audio, listOf("NONE", "MIC", "INTERNAL"))
+                            Spacer(Modifier.height(26.dp))
+                            Text("ИСТОЧНИК ЗВУКА", fontSize = 11.sp, color = TextMuted, letterSpacing = 1.2.sp)
+                            Spacer(Modifier.height(10.dp))
+                            ChoiceGroup("", audio, listOf("Без звука" to "NONE", "Микрофон" to "MIC", "Звук телефона" to "INTERNAL")) {
+                                audio = it
                                 prefs.edit().putString("audio", audio).apply()
                             }
                             if (audio == "INTERNAL" && Build.VERSION.SDK_INT < 29) {
-                                Text("Захват звука телефона доступен с Android 10.", color = TextMuted, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
+                                Text("Захват звука телефона доступен с Android 10.", color = TextMuted, fontSize = 11.sp, modifier = Modifier.padding(top = 8.dp))
                             }
-                            if (audio == "MIC" || audio == "INTERNAL") {
-                                DividerLine()
-                                SettingRow("Каналы", if (channels == 1) "Моно" else "Стерео") {
-                                    channels = if (channels == 1) 2 else 1
+                            if (audio == "INTERNAL") {
+                                Spacer(Modifier.height(20.dp))
+                                ChoiceGroup("Каналы", channels.toString(), listOf("Моно" to "1", "Стерео" to "2")) {
+                                    channels = it.toInt()
                                     prefs.edit().putInt("channels", channels).apply()
                                 }
                             }
                             Spacer(Modifier.height(28.dp))
-                            Text("Серый минималистичный интерфейс", color = TextMuted, fontSize = 11.sp)
                         }
+                    }
                     }
                 }
                 Row(Modifier.fillMaxWidth().background(SurfaceGray).padding(vertical = 14.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
@@ -283,13 +283,35 @@ private fun InfoRow(label: String, value: String) {
     }
 }
 @Composable
-private fun SettingRow(label: String, value: String, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clickable { onClick() }.padding(vertical = 17.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, Modifier.weight(1f), fontSize = 14.sp)
-        Text(value, color = TextMuted, fontSize = 13.sp)
-        Text("  ›", color = TextMuted, fontSize = 18.sp)
+private fun ChoiceGroup(
+    title: String,
+    selected: String,
+    options: List<Pair<String, String>>,
+    onSelect: (String) -> Unit
+) {
+    Column(Modifier.fillMaxWidth()) {
+        if (title.isNotEmpty()) {
+            Text(title, fontSize = 13.sp, color = TextMuted)
+            Spacer(Modifier.height(9.dp))
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            options.forEach { (label, value) ->
+                val active = selected == value
+                Box(
+                    Modifier.weight(1f).heightIn(min = 44.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(if (active) Color(0xFF555555) else SurfaceGray)
+                        .clickable { onSelect(value) }
+                        .padding(horizontal = 5.dp, vertical = 11.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(label, color = if (active) Color.White else TextMuted, fontSize = 11.sp, fontWeight = if (active) FontWeight.Bold else FontWeight.Normal)
+                }
+            }
+        }
     }
 }
+
 @Composable
 private fun NavLabel(label: String, selected: Boolean, onClick: () -> Unit) {
     Text(label, Modifier.clickable { onClick() }.padding(horizontal = 8.dp, vertical = 4.dp), color = if (selected) TextMain else TextMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp)

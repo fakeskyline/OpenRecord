@@ -46,7 +46,10 @@ public final class ProjectionRecorder {
     private Thread videoThread;
     private Thread audioThread;
     private volatile boolean stopping;
+    private volatile boolean released;
     private volatile boolean paused;
+    public interface FailureListener { void onFailure(Throwable error); }
+    private final FailureListener failureListener;
     private boolean muxerStarted;
     private boolean hasAudio;
     private int videoTrack = -1;
@@ -54,7 +57,7 @@ public final class ProjectionRecorder {
     private final Object muxerLock = new Object();
 
     public ProjectionRecorder(Context context, MediaProjection projection, String resolution,
-                              int fps, int bitrate, String audioMode, int channels) {
+                              int fps, int bitrate, String audioMode, int channels, FailureListener failureListener) {
         this.context = context.getApplicationContext();
         this.projection = projection;
         this.resolution = resolution;
@@ -62,6 +65,7 @@ public final class ProjectionRecorder {
         this.bitrate = Math.max(500_000, Math.min(40_000_000, bitrate));
         this.audioMode = audioMode;
         this.channels = channels == 1 ? 1 : 2;
+        this.failureListener = failureListener;
         this.hasAudio = !"NONE".equals(audioMode);
     }
 
@@ -112,18 +116,20 @@ public final class ProjectionRecorder {
                 DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, inputSurface, null, null);
         if (virtualDisplay == null) throw new IllegalStateException("Не удалось создать VirtualDisplay");
 
-        videoThread = new Thread(this::drainVideo, "OpenRecord-Video");
+        videoThread = new Thread(() -> runWorker(this::drainVideo), "OpenRecord-Video");
         videoThread.start();
         if (hasAudio) {
-            audioThread = new Thread(this::captureAndDrainAudio, "OpenRecord-Audio");
+            audioThread = new Thread(() -> runWorker(this::captureAndDrainAudio), "OpenRecord-Audio");
             audioThread.start();
         }
         Log.i(TAG, "Capture started " + width + "x" + height + " " + fps + "fps, audio=" + audioMode);
     }
 
     private void setupAudio() throws Exception {
-        int channelMask = channels == 1 ? AudioFormat.CHANNEL_IN_MONO : AudioFormat.CHANNEL_IN_STEREO;
-        int outputChannels = channels;
+        // Microphone capture is mono for maximum device compatibility.
+        // Playback capture may use stereo when explicitly selected.
+        int outputChannels = "MIC".equals(audioMode) ? 1 : channels;
+        int channelMask = outputChannels == 1 ? AudioFormat.CHANNEL_IN_MONO : AudioFormat.CHANNEL_IN_STEREO;
         AudioFormat audioFormat = new AudioFormat.Builder()
                 .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
                 .setSampleRate(44100)
@@ -171,13 +177,26 @@ public final class ProjectionRecorder {
     }
 
     public void stop(boolean delete) {
-        if (stopping) return;
+        if (released) return;
         stopping = true;
         try { if (audioRecord != null && audioRecord.getRecordingState() == AudioRecord.RECORDSTATE_RECORDING) audioRecord.stop(); } catch (Exception ignored) {}
         try { if (videoCodec != null) videoCodec.signalEndOfInputStream(); } catch (Exception e) { Log.w(TAG, "Video EOS", e); }
         join(audioThread);
         join(videoThread);
         releaseResources(delete);
+        released = true;
+    }
+
+    private interface Worker { void run(); }
+
+    private void runWorker(Worker worker) {
+        try {
+            worker.run();
+        } catch (Throwable error) {
+            Log.e(TAG, "Encoder worker failed", error);
+            stopping = true;
+            if (failureListener != null) failureListener.onFailure(error);
+        }
     }
 
     private void captureAndDrainAudio() {

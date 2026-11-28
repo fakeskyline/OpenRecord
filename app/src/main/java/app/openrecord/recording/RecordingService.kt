@@ -12,6 +12,8 @@ import android.media.projection.MediaProjection
 import android.media.projection.MediaProjectionManager
 import android.os.Build
 import android.os.IBinder
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import androidx.core.app.NotificationCompat
 
@@ -69,7 +71,12 @@ class RecordingService : Service() {
                 intent.getIntExtra("fps", 30),
                 intent.getIntExtra("bitrate", 8000000),
                 mode,
-                intent.getIntExtra("channels", 2)
+                intent.getIntExtra("channels", 1),
+                error -> Handler(Looper.getMainLooper()).post {
+                    Log.e(TAG, "Recording worker failed", error)
+                    stopRecording(true)
+                    sendState("ERROR", "Ошибка кодировщика: ${error.message ?: error.javaClass.simpleName}")
+                }
             )
             engine!!.start()
             sendState("RECORDING")
