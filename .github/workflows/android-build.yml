@@ -1,27 +1,43 @@
 name: Android build
+
 on:
   push:
     branches: [ main ]
   workflow_dispatch:
+
 concurrency:
   group: openrecord-android-${{ github.ref }}
   cancel-in-progress: true
+
 permissions:
   contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
+
+      - name: Fetch Google Sans Flex and its license
+        run: |
+          mkdir -p app/src/main/res/font
+          curl -fL --retry 3 "https://raw.githubusercontent.com/googlefonts/googlesans-flex/main/documentation/demo-fonts/GoogleSansFlex%5BGRAD%2CROND%2Copsz%2Cslnt%2Cwdth%2Cwght%5D-144B3.ttf" -o app/src/main/res/font/google_sans_flex.ttf
+          mkdir -p app/src/main/assets/licenses
+          curl -fL --retry 3 "https://raw.githubusercontent.com/googlefonts/googlesans-flex/main/OFL.txt" -o app/src/main/assets/licenses/GoogleSansFlex-OFL.txt
+          test -s app/src/main/res/font/google_sans_flex.ttf
+
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Build debug and release APKs
+
+      - name: Build signed debug and release APKs
         run: gradle --no-daemon assembleDebug assembleRelease
+
       - uses: actions/upload-artifact@v4
         with:
           name: openrecord-apks
