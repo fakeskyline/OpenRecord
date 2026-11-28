@@ -76,7 +76,7 @@ class RecordingService : Service() {
                 setOutputFile(descriptor!!.fileDescriptor)
                 prepare()
             }
-            display = projection!!.createVirtualDisplay("OpenRecord", dm.widthPixels, dm.heightPixels, resources.displayMetrics.densityDpi,
+            display = projection!!.createVirtualDisplay("OpenRecord", (w / 2 * 2).coerceAtLeast(2), (h / 2 * 2).coerceAtLeast(2), resources.displayMetrics.densityDpi,
                 DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, recorder!!.surface, null, null)
             recorder!!.start()
             sendBroadcast(Intent(STATUS).setPackage(packageName).putExtra("state", "RECORDING"))
